@@ -375,6 +375,64 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -->
+<!-- HENDRO AC: Favicon dan Google Analytics 4 -->
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="192x192" href="/favicon.png">
+<script>
+(function(){
+  // Ganti dengan Measurement ID milik properti HENDRO AC di GA4.
+  const GA4_ID = "G-ISI_ID_GA4";
+  const enabled = /^G-[A-Z0-9]{4,20}$/.test(GA4_ID);
+  window.hendroTrackWA = function(source, done){
+    if (!enabled) { if (done) done(); return; }
+    const params = {click_source: source, send_to: GA4_ID};
+    // Form WA membuka halaman pada tab yang sama; beri GA4 waktu singkat mengirim event.
+    if (done) {
+      let finished = false;
+      const proceed = function(){
+        if (finished) return;
+        finished = true;
+        done();
+      };
+      params.event_callback = proceed;
+      params.event_timeout = 700;
+      setTimeout(proceed, 750);
+    }
+    window.gtag('event', 'click_wa', params);
+  };
+  if (!enabled) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  // Google tag otomatis mengirim page_view sekali pada pemuatan halaman.
+  window.gtag('config', GA4_ID, {
+    send_page_view: true,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false
+  });
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA4_ID);
+  document.head.appendChild(script);
+  // Hanya tautan menuju WhatsApp, termasuk klik pada ikon di dalam tombol.
+  document.addEventListener('click', function(e){
+    const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    let url;
+    try { url = new URL(a.getAttribute('href'), document.baseURI); }
+    catch (_) { return; }
+    if (url.protocol !== 'https:' || !['wa.me','api.whatsapp.com','web.whatsapp.com'].includes(url.hostname)) return;
+    const section = a.closest('section[id]');
+    const source = a.classList.contains('floating-wa') ? 'floating_whatsapp'
+      : a.closest('.mobile-actions') ? 'mobile_bar'
+      : a.closest('footer') ? 'footer'
+      : a.closest('header') ? 'header'
+      : section ? section.id : 'whatsapp_link';
+    window.hendroTrackWA(source);
+  }, true);
+})();
+</script>
 </head>
 <body>
 <a class="skip" href="#beranda">Lewati ke konten</a>
@@ -484,7 +542,8 @@ SOFTWARE.
   e.preventDefault();if(!this.reportValidity())return;
   const value=id=>document.getElementById(id).value.trim();
   const lines=['Halo HENDRO AC, saya ingin memesan teknisi.','','Nama: '+value('customerName'),'No. HP/WhatsApp: '+value('customerPhone'),'Alamat: '+value('customerAddress'),'Layanan: '+value('serviceType'),'Keterangan: '+(value('customerNote')||'-'),'','Mohon konfirmasi harga dan jadwal. Terima kasih.'];
-  window.location.href='https://wa.me/6285260092376?text='+encodeURIComponent(lines.join('\n'));
+  const whatsappUrl='https://wa.me/6285260092376?text='+encodeURIComponent(lines.join('\n'));
+  window.hendroTrackWA('booking_form', function(){ window.location.href=whatsappUrl; });
  });
  if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   document.documentElement.classList.add('motion-enabled');
